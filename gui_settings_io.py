@@ -246,11 +246,13 @@ class SettingsIOMixin:
         path, _ = select_dialog.getOpenFileName(
             self, "불러올 세팅 파일을 선택해주세요", path, "Txt File (*.txt)")
         if path:
-            is_success = self._load_settings(path)
+            is_success, err = self._load_settings(path)
 
             if not is_success:
-                QMessageBox.information(
-                    self, '경고', "세팅을 불러오는데 실패했습니다.\n\n" + str(e))
+                message = "세팅을 불러오는데 실패했습니다."
+                if err:
+                    message += "\n\n" + err
+                QMessageBox.information(self, '경고', message)
 
     def _load_settings(self, path):
         try:
@@ -290,8 +292,7 @@ class SettingsIOMixin:
                 
                 self.character_prompts_container.set_data(character_data)
 
-            return True
+            return True, None
         except Exception as e:
             logger.error(f"Error loading settings from file: {e}")
-
-        return False
+            return False, str(e)

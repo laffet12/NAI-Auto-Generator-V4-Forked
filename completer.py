@@ -13,6 +13,29 @@ logger = get_logger()
 # complete_target_stringset = string.ascii_letters + string.digits + "~!#$%^&*_+?.-="
 
 
+def strip_weight_prefix(text: str) -> tuple:
+    """
+    가중치 접두사 패턴을 감지하고 분리합니다.
+    
+    지원 패턴:
+    - "숫자::" (예: "1.5::", "-2::", "0.5::")
+    - "::" (숫자 없이)
+    
+    Returns:
+        (prefix_part, keyword_part) 튜플
+        - 매칭 시: ("1.5::", "keyword") 또는 ("::", "keyword")
+        - 미매칭 시: ("", original_text)
+    
+    Note: 이중 콜론(::)만 구분자로 인식, 단일 콜론(:)은 키워드의 일부로 처리
+    """
+    match = re.match(r"^(-?\d+(?:\.\d+)?)?::", text)
+    if match:
+        prefix_part = text[:match.end()]
+        keyword_part = text[match.end():]
+        return (prefix_part, keyword_part)
+    return ("", text)
+
+
 @dataclass
 class TagData:
     name: str
@@ -92,13 +115,17 @@ class CustomCompleter(QCompleter):
 
     def setCompletionPrefix(self, prefix):
         self.prefix = prefix
-        if len(prefix) < 2:
+
+        # 가중치 접두사 제거 후 키워드 부분만 추출
+        _, keyword = strip_weight_prefix(prefix)
+
+        if len(keyword) < 2:
             self.model.setStringList([])
-            super().setCompletionPrefix(prefix)
+            super().setCompletionPrefix(keyword)
             return
 
-        # 공백 → 언더스코어 변환
-        normalized = prefix.replace(" ", "_").lower()
+        # 공백 → 언더스코어 변환 (키워드 부분에 대해서만)
+        normalized = keyword.replace(" ", "_").lower()
         is_add_mode = len(normalized) > 3
 
         prefix_matches = []
@@ -120,7 +147,7 @@ class CustomCompleter(QCompleter):
 
         filtered = prefix_matches + contains_matches
         self.model.setStringList(filtered)
-        super().setCompletionPrefix(prefix)
+        super().setCompletionPrefix(keyword)
         self.complete()
 
 
@@ -431,6 +458,11 @@ class CompletionTextEdit(QTextEdit):
             start -= 1
         current_token = text[start:pos].lstrip()
 
+        # 가중치 접두사 보존
+        weight_prefix, _ = strip_weight_prefix(current_token)
+        if weight_prefix:
+            actual_text = weight_prefix + actual_text
+
         # 현재 토큰 전체를 선택하고 완성 텍스트로 교체
         tc.setPosition(pos - len(current_token))
         tc.setPosition(pos, QTextCursor.KeepAnchor)
@@ -473,7 +505,7 @@ class CompletionTextEdit(QTextEdit):
                     self.completer.popup().hide()
                     return
 
-                if completionPrefix != self.completer.completionPrefix():
+                if completionPrefix != getattr(self.completer, 'prefix', ''):
                     self.completer.setCompletionPrefix(completionPrefix)
                     self.completer.popup().setCurrentIndex(
                         self.completer.completionModel().index(0, 0))

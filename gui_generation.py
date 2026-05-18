@@ -56,6 +56,10 @@ class GenerationMixin:
             if data.get('sampler') == 'ddim_v3':
                 data['autoSmea'] = False
 
+            # 새 생성 사이클 시작: 루프카드/shared-random 스냅샷을 1회 캡처.
+            if hasattr(self, 'wcapplier') and self.wcapplier:
+                self.wcapplier.create_index_snapshot()
+
             # 데이터 전처리
             data["prompt"], data["negative_prompt"] = self._preedit_prompt(
                 data.get("prompt", ""), data.get("negative_prompt", ""))
@@ -355,8 +359,6 @@ class GenerationMixin:
                     data["characterPrompts"] = []
             # 일반 모드일 때는 GUI에서 가져오기
             elif hasattr(self, 'character_prompts_container'):
-                if hasattr(self, 'wcapplier'):
-                    self.wcapplier.create_index_snapshot()
                 try:
                     char_data = self.character_prompts_container.get_data()
                     logger.debug(f"🔍 캐릭터 컨테이너 원본 데이터: {char_data}")
@@ -520,7 +522,7 @@ class GenerationMixin:
             edited_prompt = edited_prompt.replace("\n", " ")
             
             edited_prompt = pickedit_lessthan_str(edited_prompt)
-            edited_prompt = self.apply_wildcards(edited_prompt)
+            edited_prompt = self.apply_wildcards_with_snapshot(edited_prompt)
 
             if before_edit_prompt == edited_prompt:
                 break
@@ -538,7 +540,7 @@ class GenerationMixin:
             # lessthan pick
             edited_nprompt = pickedit_lessthan_str(edited_nprompt)
             # wildcards pick
-            edited_nprompt = self.apply_wildcards(edited_nprompt)
+            edited_nprompt = self.apply_wildcards_with_snapshot(edited_nprompt)
 
             if before_edit_nprompt == edited_nprompt:
                 break
@@ -817,7 +819,7 @@ class GenerationMixin:
 
         path = self.list_settings_batch_target[self.index_settings_batch_target]
         logger.debug(f"설정 파일 로드 시도: {path}")
-        is_success = self._load_settings(path)
+        is_success, err = self._load_settings(path)
 
         if is_success:
             logger.debug("설정 파일 로드 성공")

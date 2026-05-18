@@ -133,14 +133,6 @@ class NAIAutoGeneratorWindow(QMainWindow, NetworkMixin, SettingsIOMixin, ImageHa
         self._connection_flash_active = False
         self.network_error_shown = False
 
-        # 언어 초기화 (기존 코드의 적절한 위치에 추가)
-        saved_language = self.settings.value("language", "ko")
-        i18n.set_language(saved_language)
-        
-        # 언어 변경 시그널 연결
-        i18n.language_changed.connect(self.on_language_changed)
-        
-        
         # 테마 적용
         self.apply_theme()
 
@@ -218,12 +210,17 @@ class NAIAutoGeneratorWindow(QMainWindow, NetworkMixin, SettingsIOMixin, ImageHa
         width = event.size().width()
         height = event.size().height()
         
-        # 화면 크기별 조정
-        if width < 800:  # 좁은 화면
+        # 우측 패널 실제 너비 기준으로 버튼 텍스트 조정
+        # sizes()가 초기 레이아웃 전에는 [0,0]을 반환할 수 있으므로 합계가 충분한 경우에만 사용
+        if hasattr(self, 'main_splitter') and sum(self.main_splitter.sizes()) > 100:
+            right_width = self.main_splitter.sizes()[1]
+        else:
+            right_width = int(width * 0.4)
+        if right_width < 500:
             self.adjust_for_small_screen()
-        elif width < 1200:  # 중간 화면
+        elif right_width < 650:
             self.adjust_for_medium_screen()
-        else:  # 넓은 화면
+        else:
             self.adjust_for_large_screen()
         
         # 화면 비율에 따른 프롬프트 스플리터 비율 조정
@@ -247,44 +244,69 @@ class NAIAutoGeneratorWindow(QMainWindow, NetworkMixin, SettingsIOMixin, ImageHa
         QTimer.singleShot(100, self.image_result.refresh_size)
 
 
-    # 기존 adjust_for_small_screen 메서드를 대체하는 코드
     def adjust_for_small_screen(self):
         """좁은 화면에 맞게 UI 조정"""
-                
-                
-        # 버튼 크기 조정
-        for btn in [self.button_generate_once, self.button_generate_sett, self.button_generate_auto]:
-            btn.setMinimumWidth(100)
-            # 짧은 텍스트만 표시
-            if hasattr(btn, 'original_text'):
-                # 원래 텍스트가 저장되어 있으면 사용
-                original_text = btn.original_text
-            else:
-                # 원래 텍스트 저장
-                original_text = btn.text()
-                setattr(btn, 'original_text', original_text)
-            
-            if '(' in original_text:
-                btn.setText(original_text.split('(')[0])
+        short_texts = {
+            'button_generate_once':    tr('generate.once_short'),
+            'button_generate_auto':    tr('generate.auto_short'),
+            'button_generate_sett':    tr('generate.by_settings_short'),
+            'button_pause_auto':       tr('generate.pause_short'),
+            'button_save_image':       tr('result.save_image_short'),
+            'button_reset_size':       tr('ui.reset_image_size_short'),
+            'checkbox_overlay_toggle': tr('result.overlay_toggle_short'),
+        }
+        for attr, short in short_texts.items():
+            widget = getattr(self, attr, None)
+            if widget is None:
+                continue
+            if not hasattr(widget, 'original_text'):
+                widget.original_text = widget.text()
+            widget.setMinimumWidth(0)
+            widget.setText(short)
 
     def adjust_for_medium_screen(self):
         """중간 크기 화면에 맞게 UI 조정 (800px <= 너비 < 1200px)"""
-        
-        
-        # 버튼 기본 설정으로 복원
-        for btn in [self.button_generate_once, self.button_generate_sett, self.button_generate_auto]:
-            btn.setMinimumWidth(120)
-            if hasattr(btn, 'original_text'):
-                btn.setText(btn.original_text)
+        restore_attrs = [
+            'button_generate_once', 'button_generate_sett', 'button_generate_auto',
+            'button_pause_auto', 'button_save_image', 'button_reset_size',
+            'checkbox_overlay_toggle',
+        ]
+        for attr in restore_attrs:
+            widget = getattr(self, attr, None)
+            if widget is None:
+                continue
+            if hasattr(widget, 'original_text'):
+                widget.setText(widget.original_text)
+        for btn_attr, min_w in [
+            ('button_generate_once', 100), ('button_generate_auto', 100),
+            ('button_generate_sett', 120), ('button_save_image', 80),
+            ('button_reset_size', 80),
+        ]:
+            btn = getattr(self, btn_attr, None)
+            if btn:
+                btn.setMinimumWidth(min_w)
 
     def adjust_for_large_screen(self):
         """큰 화면에 맞게 UI 조정 (너비 >= 1200px)"""
-        
-        # 버튼 기본 설정으로 복원
-        for btn in [self.button_generate_once, self.button_generate_sett, self.button_generate_auto]:
-            btn.setMinimumWidth(150)
-            if hasattr(btn, 'original_text'):
-                btn.setText(btn.original_text)
+        restore_attrs = [
+            'button_generate_once', 'button_generate_sett', 'button_generate_auto',
+            'button_pause_auto', 'button_save_image', 'button_reset_size',
+            'checkbox_overlay_toggle',
+        ]
+        for attr in restore_attrs:
+            widget = getattr(self, attr, None)
+            if widget is None:
+                continue
+            if hasattr(widget, 'original_text'):
+                widget.setText(widget.original_text)
+        for btn_attr, min_w in [
+            ('button_generate_once', 120), ('button_generate_auto', 120),
+            ('button_generate_sett', 150), ('button_save_image', 100),
+            ('button_reset_size', 100),
+        ]:
+            btn = getattr(self, btn_attr, None)
+            if btn:
+                btn.setMinimumWidth(min_w)
 
     def apply_emphasis_settings(self):
         """프롬프트 에디터에 가중치 하이라이트 설정 적용"""
@@ -589,6 +611,7 @@ class NAIAutoGeneratorWindow(QMainWindow, NetworkMixin, SettingsIOMixin, ImageHa
 
     def init_window(self):
         self.setWindowTitle(TITLE_NAME)
+        self.setMinimumWidth(800)
         self.settings = QSettings(TOP_NAME, APP_NAME)
         
         # 연속생성 설정 기본값 초기화 (여기로 이동)
@@ -1788,21 +1811,6 @@ class NAIAutoGeneratorWindow(QMainWindow, NetworkMixin, SettingsIOMixin, ImageHa
         self.app.closeAllWindows()
         QCoreApplication.exit(0)
 
-
-def toggle_debug_mode(self):
-    """디버그 모드 토글"""
-    self.debug_mode = not getattr(self, 'debug_mode', False)
-    
-    # 로그 레벨 조정
-    if self.debug_mode:
-        logging.getLogger('nai_generator').setLevel(logging.DEBUG)
-        QMessageBox.information(self, "디버그 모드", "디버그 모드가 활성화되었습니다. 자세한 로그가 콘솔과 로그 파일에 기록됩니다.")
-    else:
-        logging.getLogger('nai_generator').setLevel(logging.INFO)
-        QMessageBox.information(self, "디버그 모드", "디버그 모드가 비활성화되었습니다.")
-        
-    # 디버그 모드 설정 저장
-    self.settings.setValue("debug_mode", self.debug_mode)
 
 if __name__ == '__main__':
     input_list = sys.argv

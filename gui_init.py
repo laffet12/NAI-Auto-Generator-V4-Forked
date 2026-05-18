@@ -842,12 +842,6 @@ def init_main_widget(parent):
 
     # 5. left_layout에 메인 수직 스플리터 추가
     left_layout.addWidget(main_vertical_splitter)
-    
-    
-
-    # Character Reference 위젯 추가 (여기에 추가)
-    parent.character_reference_widget = create_character_reference_widget(parent, left_widget)
-    left_layout.addWidget(parent.character_reference_widget)        
 
     # 1.4: 이미지 옵션 (img2img, reference) 그룹 - 숨김 처리하되 객체는 생성
     image_options_group = QGroupBox("Image References")
@@ -982,14 +976,14 @@ def init_main_widget(parent):
     hbox_image_buttons.addStretch(1)
 
     # ── 오른쪽: 이미지 관리 버튼 ──
-    button_save_image = QPushButton(tr('result.save_image'))
-    button_save_image.clicked.connect(lambda: parent.image_result.save_image())
-    hbox_image_buttons.addWidget(button_save_image)
+    parent.button_save_image = QPushButton(tr('result.save_image'))
+    parent.button_save_image.clicked.connect(lambda: parent.image_result.save_image())
+    hbox_image_buttons.addWidget(parent.button_save_image)
 
-    button_reset_size = QPushButton(tr('ui.reset_image_size'))
-    button_reset_size.setToolTip(tr('ui.reset_image_size_tooltip'))
-    button_reset_size.clicked.connect(lambda: parent.image_result.reset_to_default_size())
-    hbox_image_buttons.addWidget(button_reset_size)
+    parent.button_reset_size = QPushButton(tr('ui.reset_image_size'))
+    parent.button_reset_size.setToolTip(tr('ui.reset_image_size_tooltip'))
+    parent.button_reset_size.clicked.connect(lambda: parent.image_result.reset_to_default_size())
+    hbox_image_buttons.addWidget(parent.button_reset_size)
 
     # 오버레이 토글 체크박스
     parent.checkbox_overlay_toggle = QCheckBox(tr('result.overlay_toggle'))

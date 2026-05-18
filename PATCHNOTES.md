@@ -2,6 +2,66 @@
 
 ---
 
+## V4.5_2.6.05.11b (2026-05-11)
+
+### 🖥️ 좁은 창 버튼 텍스트 겹침 수정
+
+Windows 절반 화면(예: Full HD 960px) 배치 시 하단 버튼 텍스트가 겹치거나 잘리던 문제를 수정했습니다.
+
+- **반응형 버튼 텍스트** (`gui.py`, `gui_init.py`)
+  - 우측 패널 너비가 500px 미만일 때 버튼 레이블을 자동으로 단축 표시
+    - 예: `세팅별 연속 생성` → `세팅별`, `이미지 크기 초기화` → `초기화`
+  - 우측 패널이 넓어지면 전체 레이블로 자동 복원
+  - 기존 `adjust_for_small_screen()`의 한국어 `'('` 검사 버그 수정 — 한국어 버튼에 작동하지 않던 문제 해결
+  - `button_save_image`, `button_reset_size` 를 `parent` 속성으로 저장하여 adjust 함수에서 접근 가능하도록 수정
+
+- **다국어 단축 레이블** (`languages/ko.json`, `en.json`, `ja.json`, `zh.json`)
+  - 4개 언어 파일에 `_short` 접미사 키 추가 (`generate.once_short`, `ui.reset_image_size_short` 등)
+  - 언어 설정에 맞춰 단축 레이블이 표시됨
+
+- **판단 기준 개선** (`gui.py`)
+  - 전체 창 너비 대신 **우측 패널 실제 너비** (`splitter.sizes()[1]`) 기반으로 전환 여부 결정
+  - 초기 레이아웃 전 `sizes()` = `[0, 0]` 반환 시 `width × 0.4` 폴백으로 처리
+  - 메인 윈도우 최소 너비 800px 설정 추가
+
+---
+
+## V4.5_2.6.05.11 (2026-05-11)
+
+### 🐛 코드 리뷰 버그 수정 (5건)
+
+- **Character Reference 위젯 이중 생성 수정** (`gui_init.py`)
+  - `init_main_widget()`에서 `create_character_reference_widget()`가 두 번 호출되어 고스트 위젯이 남던 문제 해결
+  - F1 토글 시 단일 위젯이 일관되게 표시/숨김 전환됨
+
+- **`i18n.language_changed` 시그널 이중 연결 수정** (`gui.py`)
+  - `__init__`에서 동일한 시그널 연결 블록이 중복 실행되어 언어 변경 핸들러가 2회 호출되던 문제 해결
+  - 언어 변경 시 `on_language_changed`가 정확히 1회만 호출됨
+
+- **설정 불러오기 실패 시 `NameError` 크래시 수정** (`gui_settings_io.py`, `gui_generation.py`)
+  - `_load_settings` 반환 타입을 `bool` → `tuple[bool, Optional[str]]`로 확장
+  - 실패 경로에서 스코프에 없는 변수 `e` 참조로 앱이 크래시하던 문제 해결
+  - 이제 실패 사유를 포함한 경고 다이얼로그가 정상 표시됨
+
+- **고아 `toggle_debug_mode` 모듈 레벨 함수 제거** (`gui.py`)
+  - 클래스 밖에 잘못 정의된 dead code 함수 삭제
+  - 옵션 다이얼로그의 정상 `debug_mode` 체크박스 기능은 그대로 유지
+
+- **와일드카드 파이프라인 인덱스 불일치 수정** (`gui_generation.py`)
+  - 메인 프롬프트와 캐릭터 슬롯이 같은 `##loopcard##` 토큰을 공유할 때 서로 다른 값으로 해석되던 문제 해결
+  - 생성 사이클 시작 시 스냅샷을 1회 캡처하고, 메인/캐릭터 모두 동일 스냅샷 기반으로 해석
+
+### 🧪 테스트
+
+- `tests/test_code_review_fixes/` — 37개 테스트 추가
+  - 버그 조건 탐색 테스트 (Hypothesis PBT 포함)
+  - 수정 검증 테스트 (Fix Checking)
+  - 보존 검증 테스트 (Preservation)
+  - Public API 시그니처 회귀 테스트
+  - 로그 메시지 회귀 테스트
+
+---
+
 ## V4.5_2.6.05.08 (2026-05-08)
 
 ### 🏗️ GUI 모듈화 리팩토링
