@@ -16,6 +16,7 @@
       "toggle_panel": "結果パネル切替",
       "reset_image_size": "画像ウィンドウサイズリセット",
       "reset_layout": "レイアウトリセット",
+      "tools": "ツール(Tools)",
       "etc": "その他(Etc)",
       "about": "作成者について(About)"
     },
@@ -56,6 +57,7 @@
       "sync_width": "幅を同期",
       "character_prompt": "キャラクタープロンプト:",
       "reset_image_size": "画像サイズ初期化",
+      "reset_image_size_short": "初期化",
       "reset_image_size_tooltip": "結果画像ウィンドウをデフォルトサイズに復元します",
       "custom_resolution": "Custom (直接入力)",
       "session_status": "セッション状態",
@@ -97,9 +99,23 @@
     "generate": {
       "title": "生成",
       "once": "1回生成",
+      "once_short": "1回",
       "by_settings": "設定別連続生成",
+      "by_settings_short": "設定別",
       "auto": "連続生成",
-      "stop": "生成停止"
+      "auto_short": "連続",
+      "stop": "生成停止",
+      "pause": "一時停止",
+      "pause_short": "停止",
+      "resume": "再開"
+    },
+    "validation": {
+      "title": "入力エラー",
+      "width_invalid": "幅は64〜2048の間の整数でなければなりません。",
+      "height_invalid": "高さは64〜2048の間の整数でなければなりません。",
+      "steps_invalid": "ステップは1〜50の間の整数でなければなりません。",
+      "seed_invalid": "シードは-1または0〜4294967295の間の整数でなければなりません。",
+      "scale_invalid": "CFGスケールは0より大きくなければなりません。"
     },
     "generate_dialog": {
       "title": "連続生成オプション",
@@ -163,8 +179,10 @@
       "image_title": "結果画像",
       "no_image": "結果画像がありません",
       "save_image": "画像を保存",
+      "save_image_short": "保存",
       "prompt_title": "結果プロンプト",
-      "overlay_toggle": "プロンプト表示"
+      "overlay_toggle": "プロンプト表示",
+      "overlay_toggle_short": "表示"
     },
     "dialogs": {
       "login_title": "NAI API ログイン",
@@ -236,7 +254,11 @@
       "api_err_detail": "{}\n\n技術情報: {}",
       "settings_load_caption": "読み込む設定ファイルを選択してください",
       "settings_select_min_two": "2つ以上選択してください。",
-      "settings_txt_only": ".txtの設定ファイルのみ選択してください。"
+      "settings_txt_only": ".txtの設定ファイルのみ選択してください。",
+      "data_generation_failed": "データ生成に失敗しました: Nullが返されました。",
+      "data_generation_error": "データ生成中にエラーが発生しました: {0}",
+      "settings_load_failed": "設定の読み込みに失敗しました。",
+      "autogenerate_error": "画像の生成に問題がありました。\n\n{0}"
     },
     "connection": {
       "server": "サーバー:",

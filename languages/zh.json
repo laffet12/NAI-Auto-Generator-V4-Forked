@@ -16,6 +16,7 @@
       "toggle_panel": "切换结果面板",
       "reset_image_size": "重置图像窗口大小",
       "reset_layout": "重置布局",
+      "tools": "工具(Tools)",
       "etc": "其他(Etc)",
       "about": "关于(About)"
     },
@@ -56,6 +57,7 @@
       "sync_width": "同步宽度",
       "character_prompt": "角色提示词:",
       "reset_image_size": "重置图像大小",
+      "reset_image_size_short": "重置",
       "reset_image_size_tooltip": "将结果图像窗口恢复为默认大小",
       "custom_resolution": "Custom (自定义)",
       "session_status": "会话状态",
@@ -97,9 +99,23 @@
     "generate": {
       "title": "生成",
       "once": "生成一次",
+      "once_short": "一次",
       "by_settings": "按设置连续生成",
+      "by_settings_short": "按设置",
       "auto": "连续生成",
-      "stop": "停止生成"
+      "auto_short": "连续",
+      "stop": "停止生成",
+      "pause": "暂停",
+      "pause_short": "暂停",
+      "resume": "继续"
+    },
+    "validation": {
+      "title": "输入错误",
+      "width_invalid": "宽度必须是64到2048之间的整数。",
+      "height_invalid": "高度必须是64到2048之间的整数。",
+      "steps_invalid": "步数必须是1到50之间的整数。",
+      "seed_invalid": "种子必须是-1或0到4294967295之间的整数。",
+      "scale_invalid": "CFG缩放必须大于0。"
     },
     "generate_dialog": {
       "title": "连续生成选项",
@@ -163,8 +179,10 @@
       "image_title": "结果图像",
       "no_image": "没有结果图像",
       "save_image": "保存图像",
+      "save_image_short": "保存",
       "prompt_title": "结果提示词",
-      "overlay_toggle": "显示提示词"
+      "overlay_toggle": "显示提示词",
+      "overlay_toggle_short": "显示"
     },
     "dialogs": {
       "login_title": "NAI API 登录",
@@ -236,7 +254,11 @@
       "api_err_detail": "{}\n\n技术信息: {}",
       "settings_load_caption": "请选择要加载的设置文件",
       "settings_select_min_two": "请选择两个或更多文件。",
-      "settings_txt_only": "请仅选择.txt格式的设置文件。"
+      "settings_txt_only": "请仅选择.txt格式的设置文件。",
+      "data_generation_failed": "数据生成失败：返回了None。",
+      "data_generation_error": "数据生成过程中发生错误：{0}",
+      "settings_load_failed": "设置加载失败。",
+      "autogenerate_error": "生成图片时出现问题。\n\n{0}"
     },
     "connection": {
       "server": "服务器:",

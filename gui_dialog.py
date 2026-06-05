@@ -12,7 +12,7 @@ from PyQt5.QtWidgets import (QDialog, QLabel, QPushButton, QVBoxLayout,
                              QFileDialog, QMessageBox, QRadioButton,
                              QButtonGroup, QDialogButtonBox, QWidget, QCheckBox,
                              QComboBox, QSlider, QApplication, QSpinBox, QDoubleSpinBox,
-                             QColorDialog, QScrollArea, QTabWidget,
+                             QColorDialog, QScrollArea, QTabWidget, QTextEdit,
                              QListWidget, QListWidgetItem, QStackedWidget, QFrame)
 from PyQt5.QtCore import QThread, pyqtSignal, Qt, QPoint, QSize
 from PyQt5.QtGui import QFont, QColor, QPalette, QPixmap, QImage, QPainter, QPen, QCursor
@@ -658,6 +658,50 @@ class OptionDialog(QDialog):
         page, cl = self._make_page_frame(
             tr('options_nav.tags'), tr('options_nav.tags_desc'))
 
+        # ── 태거 모델 선택 섹션 ──
+        tagger_title = QLabel("단부루 태거 모델 (Danbooru Tagger Model):")
+        tagger_title.setStyleSheet("font-weight: bold;")
+        cl.addWidget(tagger_title)
+
+        from danbooru_tagger import LIST_MODEL
+
+        tagger_row = QHBoxLayout()
+        self.tagger_combo = QComboBox()
+        installed_models = self.parent.dtagger.get_installed_models()
+        selected_model = self.parent.settings.value("selected_tagger_model", "")
+
+        # Populate combo box with available models
+        self.tagger_combo.addItem("-- 모델 없음 --")
+        for model_name in LIST_MODEL:
+            onnx_name = model_name + ".onnx"
+            if onnx_name in installed_models:
+                self.tagger_combo.addItem(model_name + " (설치됨)")
+            else:
+                self.tagger_combo.addItem(model_name)
+
+        # Set current selection
+        if selected_model:
+            for i in range(self.tagger_combo.count()):
+                if selected_model in self.tagger_combo.itemText(i):
+                    self.tagger_combo.setCurrentIndex(i)
+                    break
+
+        tagger_row.addWidget(self.tagger_combo, 1)
+
+        download_btn = QPushButton("모델 다운로드")
+        download_btn.setToolTip("선택한 모델을 HuggingFace에서 다운로드합니다")
+        download_btn.clicked.connect(self._on_download_tagger_model)
+        tagger_row.addWidget(download_btn)
+        cl.addLayout(tagger_row)
+
+        tagger_help = QLabel("※ 모델이 설치되지 않은 경우 '모델 다운로드' 버튼을 눌러 설치하세요.\n※ v3 모델은 약 400MB입니다.")
+        tagger_help.setWordWrap(True)
+        tagger_help.setStyleSheet("color: gray; font-size: 10px;")
+        cl.addWidget(tagger_help)
+
+        cl.addSpacing(16)
+
+        # ── 태그 자동완성 파일 섹션 ──
         cl.addWidget(QLabel("태그 자동완성 파일 (Tag Completion File):"))
 
         tag_row = QHBoxLayout()
@@ -928,22 +972,13 @@ class OptionDialog(QDialog):
                     "low": QColor(self.parent.settings.value("low_emphasis_color", "#A9A9A9"))
                 }
                 prompt_edit.setEmphasisColors(emphasis_colors)
-      
-        """
+
         # 태거 모델 선택 저장
         model_text = self.tagger_combo.currentText()
-        selected_model = model_text.split(" (설치됨)")[0] if "(설치됨)" in model_text else ""
+        selected_model = model_text.split(" (설치됨)")[0] if "(설치됨)" in model_text else model_text
         if selected_model == "-- 모델 없음 --":
             selected_model = ""
         self.parent.settings.setValue("selected_tagger_model", selected_model)
-        self.parent.settings.setValue("will_complete_tag", self.tagger_check.isChecked())
-        
-        
-        
-        # 파일 이름 정책 저장
-        self.parent.settings.setValue("will_savename_prompt", self.save_with_prompt.isChecked())
-        self.parent.settings.setValue("will_savename_i2i", self.save_with_i2iname.isChecked())
-        """
 
         # 글꼴 설정 저장
         self.parent.settings.setValue("nag_font_size", self.font_size_spinbox.value())
@@ -1020,12 +1055,32 @@ class OptionDialog(QDialog):
                 QMessageBox.information(self, "태그 새로고침", "태그가 성공적으로 새로고침 되었습니다.")
 
         self.accept()
-        
-        
+
+    def _on_download_tagger_model(self):
+        """선택한 태거 모델 다운로드"""
+        model_text = self.tagger_combo.currentText()
+        if model_text == "-- 모델 없음 --":
+            QMessageBox.information(self, "모델 다운로드", "다운로드할 모델을 선택해주세요.")
+            return
+        if "(설치됨)" in model_text:
+            QMessageBox.information(self, "모델 다운로드", "이미 설치된 모델입니다.")
+            return
+
+        model_name = model_text.strip()
+        self.parent.option_dialog = self
+        self.parent.install_model(model_name)
+
     def on_model_downloaded(self, model_name):
         # 다운로드 완료 후 모델 리스트 업데이트
-        self.tagger_combo.addItem(model_name + " (설치됨)")
-        self.tagger_combo.setCurrentText(model_name + " (설치됨)")
+        # Update the existing item text to show (설치됨)
+        for i in range(self.tagger_combo.count()):
+            if self.tagger_combo.itemText(i) == model_name:
+                self.tagger_combo.setItemText(i, model_name + " (설치됨)")
+                self.tagger_combo.setCurrentIndex(i)
+                break
+        else:
+            self.tagger_combo.addItem(model_name + " (설치됨)")
+            self.tagger_combo.setCurrentText(model_name + " (설치됨)")
         QMessageBox.information(self, "모델 다운로드", f"{model_name} 모델이 성공적으로 다운로드되었습니다.")
 
 class GenerateDialog(QDialog):
@@ -1138,6 +1193,7 @@ class MiniUtilDialog(QDialog):
         super().__init__(parent)
         self.parent = parent
         self.mode = mode
+        self._current_image_path = None
         self.setup_ui()
 
     def setup_ui(self):
@@ -1164,26 +1220,187 @@ class MiniUtilDialog(QDialog):
             self.setAcceptDrops(True)
 
         elif self.mode == "tagger":
-            self.setWindowTitle('단부루 태거')
-            self.resize(800, 400)
+            self.setWindowTitle('이미지 분석기(Danbooru Tagger)')
+            self.resize(900, 600)
 
             main_layout = QVBoxLayout()
-            
-            info_label = QLabel(
-                "태그를 확인할 이미지를 드래그앤드롭 해보세요. 오래 걸릴 수 있습니다.")
-            info_label.setAlignment(Qt.AlignCenter)
-            main_layout.addWidget(info_label)
+            main_layout.setSpacing(8)
 
-            self.result_box = QLabel("")
-            self.result_box.setAlignment(Qt.AlignCenter)
-            main_layout.addWidget(self.result_box)
+            # ── 상단: 이미지 + 결과 영역 ──
+            content_layout = QHBoxLayout()
+            content_layout.setSpacing(12)
+
+            # 왼쪽: 이미지 프리뷰
+            left_panel = QVBoxLayout()
+            self.image_label = QLabel("분석할 이미지를\n드래그앤드롭 해보세요")
+            self.image_label.setAlignment(Qt.AlignCenter)
+            self.image_label.setMinimumSize(300, 300)
+            self.image_label.setMaximumSize(400, 400)
+            self.image_label.setStyleSheet(
+                "QLabel { border: 2px dashed #888; border-radius: 8px; "
+                "background: #f0f0f0; color: #666; font-size: 14px; }")
+            self.image_label.setScaledContents(False)
+            left_panel.addWidget(self.image_label)
+            left_panel.addStretch()
+            content_layout.addLayout(left_panel)
+
+            # 오른쪽: 결과 텍스트 + 복사 버튼
+            right_panel = QVBoxLayout()
+            
+            result_title = QLabel("분석 결과 (Output)")
+            result_title.setStyleSheet("font-weight: bold; font-size: 13px;")
+            right_panel.addWidget(result_title)
+
+            self.result_text = QTextEdit()
+            self.result_text.setReadOnly(True)
+            self.result_text.setPlaceholderText("이미지를 드래그앤드롭하면 분석 결과가 여기에 표시됩니다.")
+            self.result_text.setStyleSheet(
+                "QTextEdit { border: 1px solid #ccc; border-radius: 4px; padding: 8px; }")
+            right_panel.addWidget(self.result_text, 1)
+
+            # 복사 버튼
+            copy_btn = QPushButton("📋 클립보드에 복사")
+            copy_btn.setStyleSheet("padding: 6px 16px;")
+            copy_btn.clicked.connect(self._copy_result_to_clipboard)
+            right_panel.addWidget(copy_btn)
+
+            content_layout.addLayout(right_panel, 1)
+            main_layout.addLayout(content_layout, 1)
+
+            # ── 하단: Threshold 슬라이더 + 버튼 ──
+            controls_layout = QVBoxLayout()
+            controls_layout.setSpacing(6)
+
+            # General Tags Threshold
+            general_group = QHBoxLayout()
+            general_label = QLabel("General Tags Threshold:")
+            general_label.setFixedWidth(180)
+            general_group.addWidget(general_label)
+
+            self.general_threshold_slider = QSlider(Qt.Horizontal)
+            self.general_threshold_slider.setRange(0, 100)
+            self.general_threshold_slider.setValue(35)
+            self.general_threshold_slider.setTickPosition(QSlider.TicksBelow)
+            self.general_threshold_slider.setTickInterval(10)
+            general_group.addWidget(self.general_threshold_slider, 1)
+
+            self.general_threshold_value = QLabel("0.35")
+            self.general_threshold_value.setFixedWidth(40)
+            self.general_threshold_value.setAlignment(Qt.AlignCenter)
+            general_group.addWidget(self.general_threshold_value)
+
+            self.general_threshold_slider.valueChanged.connect(
+                lambda v: self.general_threshold_value.setText(f"{v / 100:.2f}"))
+            controls_layout.addLayout(general_group)
+
+            # Character Tags Threshold
+            char_group = QHBoxLayout()
+            char_label = QLabel("Character Tags Threshold:")
+            char_label.setFixedWidth(180)
+            char_group.addWidget(char_label)
+
+            self.char_threshold_slider = QSlider(Qt.Horizontal)
+            self.char_threshold_slider.setRange(0, 100)
+            self.char_threshold_slider.setValue(85)
+            self.char_threshold_slider.setTickPosition(QSlider.TicksBelow)
+            self.char_threshold_slider.setTickInterval(10)
+            char_group.addWidget(self.char_threshold_slider, 1)
+
+            self.char_threshold_value = QLabel("0.85")
+            self.char_threshold_value.setFixedWidth(40)
+            self.char_threshold_value.setAlignment(Qt.AlignCenter)
+            char_group.addWidget(self.char_threshold_value)
+
+            self.char_threshold_slider.valueChanged.connect(
+                lambda v: self.char_threshold_value.setText(f"{v / 100:.2f}"))
+            controls_layout.addLayout(char_group)
+
+            main_layout.addLayout(controls_layout)
+
+            # ── 하단 버튼 ──
+            button_layout = QHBoxLayout()
+            button_layout.setSpacing(8)
+
+            analyze_btn = QPushButton("🔍 분석 실행")
+            analyze_btn.setStyleSheet("padding: 8px 20px; font-weight: bold;")
+            analyze_btn.clicked.connect(self._run_analysis)
+            button_layout.addWidget(analyze_btn)
+
+            clear_btn = QPushButton("초기화")
+            clear_btn.setStyleSheet("padding: 8px 20px;")
+            clear_btn.clicked.connect(self._clear_all)
+            button_layout.addWidget(clear_btn)
+
+            button_layout.addStretch()
 
             close_button = QPushButton("닫기")
+            close_button.setStyleSheet("padding: 8px 20px;")
             close_button.clicked.connect(self.close)
-            main_layout.addWidget(close_button)
+            button_layout.addWidget(close_button)
+
+            main_layout.addLayout(button_layout)
 
             self.setLayout(main_layout)
             self.setAcceptDrops(True)
+
+    def _copy_result_to_clipboard(self):
+        """결과 텍스트를 클립보드에 복사"""
+        text = self.result_text.toPlainText()
+        if text:
+            QApplication.clipboard().setText(text)
+            # 임시 피드백
+            self.result_text.setPlaceholderText("✓ 클립보드에 복사되었습니다!")
+        else:
+            QMessageBox.information(self, "알림", "복사할 결과가 없습니다.")
+
+    def _clear_all(self):
+        """이미지와 결과 초기화"""
+        self._current_image_path = None
+        self.image_label.setPixmap(QPixmap())
+        self.image_label.setText("분석할 이미지를\n드래그앤드롭 해보세요")
+        self.image_label.setStyleSheet(
+            "QLabel { border: 2px dashed #888; border-radius: 8px; "
+            "background: #f0f0f0; color: #666; font-size: 14px; }")
+        self.result_text.clear()
+
+    def _set_image_preview(self, file_path):
+        """이미지 프리뷰 표시"""
+        self._current_image_path = file_path
+        pixmap = QPixmap(file_path)
+        if not pixmap.isNull():
+            scaled = pixmap.scaled(
+                self.image_label.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            self.image_label.setPixmap(scaled)
+            self.image_label.setText("")
+            self.image_label.setStyleSheet(
+                "QLabel { border: 1px solid #aaa; border-radius: 8px; "
+                "background: #000; }")
+
+    def _run_analysis(self):
+        """현재 이미지로 분석 실행"""
+        if not self._current_image_path:
+            QMessageBox.information(self, "알림", "먼저 이미지를 드래그앤드롭 해주세요.")
+            return
+
+        # threshold 값 적용
+        general_thresh = self.general_threshold_slider.value() / 100.0
+        char_thresh = self.char_threshold_slider.value() / 100.0
+        self.parent.dtagger.options["threshold"] = general_thresh
+        self.parent.dtagger.options["character_threshold"] = char_thresh
+
+        try:
+            self.result_text.setPlainText("이미지 분석 중...")
+            QApplication.processEvents()
+
+            result = self.parent.predict_tag_from("src", self._current_image_path, True)
+            if result:
+                self.result_text.setPlainText(result)
+            else:
+                self.result_text.setPlainText("이미지 분석에 실패했습니다. 로그를 확인해주세요.")
+        except Exception as e:
+            QMessageBox.critical(
+                self, "오류", f"분석 중 오류가 발생했습니다:\n{str(e)}")
+            self.result_text.setPlainText("실패했습니다.")
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls():
@@ -1216,16 +1433,9 @@ class MiniUtilDialog(QDialog):
                 self.result_box.setText("실패했습니다.")
 
         elif self.mode == "tagger":
-            try:
-                self.result_box.setText("태그 분석 중...")
-                QApplication.processEvents()
-
-                result = self.parent.predict_tag_from("src", file_path, True)
-                self.result_box.setText(result if result else "태그를 찾을 수 없습니다.")
-            except Exception as e:
-                QMessageBox.critical(
-                    self, "오류", f"파일을 처리하는 중 오류가 발생했습니다:\n{str(e)}")
-                self.result_box.setText("실패했습니다.")
+            self._set_image_preview(file_path)
+            # 자동 분석 실행
+            self._run_analysis()
 
 
 class FileIODialog(QDialog):

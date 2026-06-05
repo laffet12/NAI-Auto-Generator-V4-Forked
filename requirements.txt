@@ -12,10 +12,10 @@ Pillow>=9.0.0
 # GUI를 위한 PyQt5
 PyQt5>=5.15.0
 
-# onnxruntime (V4 호환을 위해 1.13.1 고정)
-onnxruntime==1.13.1
+# onnxruntime (WD SwinV2 Tagger v3 opset 지원을 위해 1.17.0 이상 필요)
+onnxruntime>=1.17.0,<1.20
 
-# NumPy (onnxruntime 1.13.1 호환을 위해 1.x 버전 사용)
+# NumPy (onnxruntime 호환을 위해 1.x 버전 사용)
 numpy>=1.20,<2
 
 # OS Keyring을 통한 인증 정보 안전 저장 (선택적)

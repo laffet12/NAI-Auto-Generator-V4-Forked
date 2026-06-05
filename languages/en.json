@@ -16,6 +16,7 @@
       "toggle_panel": "Toggle Result Panel",
       "reset_image_size": "Reset Image Window Size",
       "reset_layout": "Reset Layout",
+      "tools": "Tools",
       "etc": "Etc",
       "about": "About"
     },
@@ -56,6 +57,7 @@
       "negative_tab": "Negative",
       "char_position_clear": "Clear Position",
       "reset_image_size": "Reset image size",
+      "reset_image_size_short": "Reset",
       "reset_image_size_tooltip": "Restores the resulting image window to its default size",
       "custom_resolution": "Custom",
       "session_status": "Session Status",
@@ -97,9 +99,23 @@
     "generate": {
       "title": "Generate",
       "once": "Generate Once",
+      "once_short": "Once",
       "by_settings": "Generate by Settings",
+      "by_settings_short": "By Set.",
       "auto": "Auto Generate",
-      "stop": "Stop Generation"
+      "auto_short": "Auto",
+      "stop": "Stop Generation",
+      "pause": "Pause",
+      "pause_short": "Pause",
+      "resume": "Resume"
+    },
+    "validation": {
+      "title": "Input Error",
+      "width_invalid": "Width must be an integer between 64 and 2048.",
+      "height_invalid": "Height must be an integer between 64 and 2048.",
+      "steps_invalid": "Steps must be an integer between 1 and 50.",
+      "seed_invalid": "Seed must be -1 or an integer between 0 and 4294967295.",
+      "scale_invalid": "CFG scale must be greater than 0."
     },
     "generate_dialog": {
       "title": "Continuous Generation Options",
@@ -163,8 +179,10 @@
       "image_title": "Result Image",
       "no_image": "No result image",
       "save_image": "Save Image",
+      "save_image_short": "Save",
       "prompt_title": "Result Prompt",
-      "overlay_toggle": "Show Prompt"
+      "overlay_toggle": "Show Prompt",
+      "overlay_toggle_short": "Result"
     },
     "dialogs": {
       "login_title": "NAI API Login",
@@ -236,7 +254,11 @@
       "api_err_detail": "{}\n\nTechnical info: {}",
       "settings_load_caption": "Select settings files to load",
       "settings_select_min_two": "Please select two or more files.",
-      "settings_txt_only": "Please select only .txt settings files."
+      "settings_txt_only": "Please select only .txt settings files.",
+      "data_generation_failed": "Data generation failed: None was returned.",
+      "data_generation_error": "Error during data generation: {0}",
+      "settings_load_failed": "Failed to load settings.",
+      "autogenerate_error": "There was a problem generating the image.\n\n{0}"
     },
     "connection": {
       "server": "Server:",
@@ -270,6 +292,15 @@
       "custom_resolutions_title": "Custom Resolutions",
       "custom_resolutions_desc": "Define up to 6 custom resolutions for random generation.\n※ Resolutions exceeding the default (1024x1024) will consume Anlas.",
       "custom_resolution_n": "Custom {}"
+    },
+    "character_reference": {
+      "title": "Character Reference",
+      "select_image": "Select Image",
+      "remove_image": "Remove Image",
+      "no_image": "No Image",
+      "style_aware": "Style Aware",
+      "style_aware_description": "Include style information from reference",
+      "error_load_image": "Failed to load image: {}"
     },
     "options_nav": {
       "folders": "Folders",

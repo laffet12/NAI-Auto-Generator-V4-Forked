@@ -52,7 +52,7 @@ from logger import get_logger
 logger = get_logger()
 
 
-TITLE_NAME = "NAI Auto Generator V4.5_2.6.04.28"
+TITLE_NAME = "NAI Auto Generator V4.5_2.6.06.05"
 TOP_NAME = "dcp_arca"
 APP_NAME = "nag_gui"
 
@@ -110,6 +110,9 @@ class NAIAutoGeneratorWindow(QMainWindow, NetworkMixin, SettingsIOMixin, ImageHa
         self.enhance_bulk_stopped = False  # 벌크 처리 중단 플래그
 
         self.last_generated_image = None  # 마지막 생성된 이미지 저장
+
+        # Gallery window singleton reference
+        self._gallery_window = None
 
         # 변수 및 창 초기화 (settings 초기화)
         self.init_variable()
@@ -704,7 +707,7 @@ class NAIAutoGeneratorWindow(QMainWindow, NetworkMixin, SettingsIOMixin, ImageHa
         getterAction.setShortcut('Ctrl+I')
         getterAction.triggered.connect(self.on_click_getter)
 
-        taggerAction = QAction('태그 확인기(Danbooru Tagger)', self)
+        taggerAction = QAction('이미지 분석기(Danbooru Tagger)', self)
         taggerAction.setShortcut('Ctrl+T')
         taggerAction.triggered.connect(self.on_click_tagger)
         
@@ -750,6 +753,17 @@ class NAIAutoGeneratorWindow(QMainWindow, NetworkMixin, SettingsIOMixin, ImageHa
         #filemenu_tool = menubar.addMenu(tr('menu.tools'))
         #filemenu_tool.addAction(getterAction)
         #filemenu_tool.addAction(taggerAction)
+
+        # 도구 메뉴 추가
+        filemenu_tool = menubar.addMenu(tr('menu.tools'))
+        filemenu_tool.addAction(getterAction)
+        filemenu_tool.addAction(taggerAction)
+
+        # 갤러리 열기 액션
+        galleryAction = QAction('📷 갤러리(Sample Gallery)', self)
+        galleryAction.setShortcut('Ctrl+G')
+        galleryAction.triggered.connect(self.open_gallery_window)
+        filemenu_tool.addAction(galleryAction)
 
         # 보기 메뉴 추가
         viewMenu = menubar.addMenu(tr('menu.view'))
@@ -1275,6 +1289,20 @@ class NAIAutoGeneratorWindow(QMainWindow, NetworkMixin, SettingsIOMixin, ImageHa
     def on_click_tagger(self):
         MiniUtilDialog(self, "tagger").show()
 
+    def open_gallery_window(self):
+        """갤러리 윈도우를 열거나, 이미 열려 있으면 활성화합니다 (Req 1.1, 1.2)."""
+        from gallery_window import SampleGalleryWindow
+
+        # Singleton pattern: if gallery is already open, activate it
+        if self._gallery_window is not None and self._gallery_window.isVisible():
+            self._gallery_window.activateWindow()
+            self._gallery_window.raise_()
+            return
+
+        # Create new gallery window
+        self._gallery_window = SampleGalleryWindow(main_window=self)
+        self._gallery_window.show()
+
     def on_click_expand(self):
         self.is_expand = not self.is_expand
         
@@ -1691,20 +1719,31 @@ class NAIAutoGeneratorWindow(QMainWindow, NetworkMixin, SettingsIOMixin, ImageHa
             QMessageBox.information(
                 self, '경고', "먼저 옵션에서 태깅 모델을 다운/선택 해주세요.")
             return ""
-        else:
-            self.dtagger.options["model_name"] = target_model_name
+
+        # Check if model file actually exists in models directory
+        list_installed_model = self.dtagger.get_installed_models()
+        if target_model_name + ".onnx" not in list_installed_model and \
+           not any(target_model_name in m for m in list_installed_model):
+            logger.warning(f"Selected tagger model not found: {target_model_name}")
+            self.settings.setValue("selected_tagger_model", '')
+            QMessageBox.information(
+                self, '경고', "선택된 태깅 모델이 설치되어 있지 않습니다. 옵션에서 다시 선택해주세요.")
+            return ""
+
+        self.dtagger.options["model_name"] = target_model_name
 
         if filemode == "src":
             target = Image.open(target)
 
         if with_dialog:
             loading_dialog = FileIODialog(
-                "태그하는 중...", lambda: self.dtagger.tag(target))
+                "이미지 분석 중...", lambda: self.dtagger.tag(target))
             if loading_dialog.exec_() == QDialog.Accepted:
                 result = loading_dialog.result
                 if not result:
                     list_installed_model = self.dtagger.get_installed_models()
-                    if not (target_model_name in list_installed_model):
+                    if target_model_name + ".onnx" not in list_installed_model and \
+                       not any(target_model_name in m for m in list_installed_model):
                         self.settings.setValue("selected_tagger_model", '')
         else:
             try:
@@ -1773,6 +1812,11 @@ class NAIAutoGeneratorWindow(QMainWindow, NetworkMixin, SettingsIOMixin, ImageHa
             self.set_statusbar_text()
 
     def closeEvent(self, e):
+        # Gallery 윈도우가 열려 있으면 닫기 (Req 1.4)
+        if self._gallery_window is not None and self._gallery_window.isVisible():
+            self._gallery_window.close()
+            self._gallery_window = None
+
         # 창 크기 저장 (확장 여부에 따른 조정 없이 현재 전체 크기 저장)
         current_size = self.size()
         self.settings.setValue("size", current_size)
